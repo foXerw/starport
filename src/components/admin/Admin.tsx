@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import {
   ArrowUpRight,
+  PanelsTopLeft,
   CircleCheck,
   Folder,
   Layers,
@@ -280,7 +281,14 @@ export default function Admin({ initial }: { initial: Catalog }) {
                       <div className="identity">
                         <AppIcon icon={app.icon} />
                         <div>
-                          <b>{app.name}</b>
+                          <b title={app.openMode === 'workspace' ? '工作空间' : '新标签页'}>
+                            {app.name}
+                            {app.openMode === 'workspace' ? (
+                              <PanelsTopLeft size={14} aria-label="工作空间" />
+                            ) : (
+                              <ArrowUpRight size={14} aria-label="新标签页" />
+                            )}
+                          </b>
                           <a href={app.url} title={app.url} target="_blank" rel="noopener noreferrer">
                             {app.url.replace(/^https?:\/\//i, '')}
                           </a>
@@ -381,7 +389,7 @@ export default function Admin({ initial }: { initial: Catalog }) {
               submit={(a, c) =>
                 save(
                   { apps: upsert(apps, a), categories: c ? [...categories, c] : categories },
-                  a.published ? '已保存并上架' : '已保存，首页不展示',
+                  a.published ? '已保存并上架' : '已保存，应用未上架',
                 )
               }
             />

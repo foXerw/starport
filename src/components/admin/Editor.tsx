@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type SubmitEvent, type ReactNode } from 'react';
-import { Check, Upload, X } from 'lucide-react';
+import { Check, Upload, X, PanelsTopLeft, ArrowUpRight } from 'lucide-react';
 import { AppIcon, symbols } from '../AppIcon';
 import { icons, type App, type Category } from '../../lib/catalog';
 
@@ -115,6 +115,8 @@ export function Editor({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [published, publish] = useState(initial.published);
+  const [mode, setMode] = useState(initial.openMode ?? 'external');
+  const [clipboard, setClipboard] = useState(initial.allowClipboard === true);
   const [category, choose] = useState(initial.category || '');
   const file = useRef<HTMLInputElement>(null);
   const [expanded, expand] = useState(false);
@@ -151,6 +153,11 @@ export function Editor({
         description: get('description'),
         category: newCategory?.id || category || null,
         published,
+        openMode: mode,
+        pinned: fields.has('pinned'),
+        keepAlive: fields.has('keepAlive'),
+        embedParams: get('embedParams'),
+        allowClipboard: mode === 'workspace' && fields.has('allowClipboard'),
       },
       newCategory,
     );
@@ -223,6 +230,7 @@ export function Editor({
           placeholder="https://example.com"
           maxLength={2048}
           defaultValue={initial.url}
+          onChange={() => setClipboard(false)}
           required
         />
       </label>
@@ -253,13 +261,70 @@ export function Editor({
           <input name="categoryName" required maxLength={18} placeholder="例如 摄影作品" />
         </label>
       )}
+      <fieldset className="open-mode">
+        <legend>打开方式</legend>
+        <div className="mode-options">
+          <label>
+            <input
+              type="radio"
+              name="openMode"
+              value="external"
+              checked={mode === 'external'}
+              onChange={() => setMode('external')}
+            />
+            <ArrowUpRight size={17} />
+            新标签页
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="openMode"
+              value="workspace"
+              checked={mode === 'workspace'}
+              onChange={() => setMode('workspace')}
+            />
+            <PanelsTopLeft size={17} />
+            工作空间
+          </label>
+        </div>
+        <details hidden={mode !== 'workspace'}>
+          <summary>嵌入设置</summary>
+          <label>
+            附加网址参数 <small>选填，仅嵌入时使用</small>
+            <input
+              name="embedParams"
+              placeholder="例如 embed=true"
+              maxLength={512}
+              defaultValue={initial.embedParams}
+            />
+          </label>
+          <label className="pref">
+            <input type="checkbox" name="keepAlive" defaultChecked={initial.keepAlive !== false} />
+            切换时保留应用状态
+          </label>
+          <label className="pref">
+            <input
+              type="checkbox"
+              name="allowClipboard"
+              checked={clipboard}
+              onChange={(e) => setClipboard(e.target.checked)}
+            />
+            允许应用请求读写剪贴板
+          </label>
+          <p>仅嵌入可信网站。若对方禁止嵌入或登录异常，请改用新标签页。</p>
+        </details>
+        <label className="pref">
+          <input type="checkbox" name="pinned" defaultChecked={initial.pinned !== false} />
+          固定到工作空间应用栏
+        </label>
+      </fieldset>
       <div className="publication">
-        <span>上架到首页</span>
+        <span>上架到首页和工作空间</span>
         <button
           type="button"
           className="switch"
           role="switch"
-          aria-label="上架到首页"
+          aria-label="上架到首页和工作空间"
           aria-checked={published}
           onClick={() => publish(!published)}
         >

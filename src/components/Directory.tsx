@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Search, X, LayoutGrid, List, SearchX } from 'lucide-react';
+import { ArrowUpRight, PanelsTopLeft, Search, X, LayoutGrid, List, SearchX } from 'lucide-react';
+import { launchHref } from '../lib/workspace';
 import { AppIcon } from './AppIcon';
 import type { Catalog } from '../lib/catalog';
 import '../styles/directory.css';
@@ -133,19 +134,17 @@ export default function Directory({ catalog }: { catalog: Catalog }) {
         </div>
         <div className={list ? 'apps compact' : 'apps'}>
           {results.map((app) => (
-            <a
-              className="app-card"
-              key={app.id}
-              href={app.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a className="app-card" key={app.id} {...launchHref(app)}>
               <AppIcon icon={app.icon} />
               <div className="app-copy">
                 <h2>{app.name}</h2>
                 <p>{app.description || new URL(app.url).hostname}</p>
               </div>
-              <ArrowUpRight size={18} className="open-app" />
+              {app.openMode === 'workspace' ? (
+                <PanelsTopLeft size={17} className="open-app" aria-hidden="true" />
+              ) : (
+                <ArrowUpRight size={18} className="open-app" aria-hidden="true" />
+              )}
             </a>
           ))}
         </div>

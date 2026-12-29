@@ -1,12 +1,21 @@
 # 浮星坞 · Starport
 
-个人应用目录与随笔站。应用继续部署在各自的域名上，浮星坞负责展示和跳转。支持 Cloudflare Tunnel 已发布的网址、独立域名和 GitHub Pages。
+浮星坞是一个带管理后台的个人主页和 Web 工作空间。你可以从首页访问应用、阅读随笔，也可以在工作空间里一边用 OnePost 写文章，一边切到 PicMoor 挑选配图。各应用继续使用自己的域名和部署方式，支持 Cloudflare Tunnel 公开网址和 GitHub Pages。
 
-[界面预览](#界面预览) · [Microverse 部署指南](#在-microverse-上部署) · [管理应用](#管理应用) · [本地运行](#本地运行)
+[界面预览](#界面预览) · [工作空间](#工作空间) · [Microverse 部署指南](#在-microverse-上部署) · [管理应用](#管理应用) · [本地运行](#本地运行)
 
 ## 界面预览
 
 ![浮星坞首页，展示应用搜索、分类筛选和应用卡片](docs/screenshots/home.png)
+
+<details>
+<summary>查看工作空间和应用切换</summary>
+
+![启动台，可以搜索应用、筛选分类和从左侧应用栏启动应用](docs/screenshots/workspace.png)
+
+![工作空间中已打开 OnePost 和 PicMoor，当前正在浏览 PicMoor 图片库](docs/screenshots/workspace-apps.png)
+
+</details>
 
 <details>
 <summary>查看管理后台</summary>
@@ -16,13 +25,45 @@
 </details>
 
 <details>
-<summary>查看手机端首页、后台和添加应用表单</summary>
+<summary>查看手机端首页、工作空间和后台</summary>
 
-| 首页 | 应用管理 | 添加应用 |
-| :---: | :---: | :---: |
-| ![手机端应用目录](docs/screenshots/mobile-home.png) | ![手机端排序和上下架操作](docs/screenshots/mobile-admin.png) | ![手机端填写名称和网址、选择图标与分类](docs/screenshots/mobile-editor.png) |
+| 首页 | 工作空间 |
+| :---: | :---: |
+| ![手机端应用目录](docs/screenshots/mobile-home.png) | ![手机端启动台和底部应用栏](docs/screenshots/mobile-workspace.png) |
+| **应用管理** | **添加应用** |
+| ![手机端排序和上下架操作](docs/screenshots/mobile-admin.png) | ![手机端填写名称和网址、选择打开方式](docs/screenshots/mobile-editor.png) |
 
 </details>
+
+## 工作空间
+
+从首页导航进入 `/workspace/`。在启动台按分类浏览，或按 `/` 搜索应用，按回车打开第一项。电脑上的应用栏在左侧，手机上移到底部。带 ↗ 的图标会在浏览器新标签页打开。
+
+1. **打开并切换**。点击 OnePost，输入一段文字。再从应用栏打开 PicMoor，点击顶部的 OnePost 标签就能继续写。点「启动台」或「＋」可以找其他应用，已打开的标签会保留。
+2. **管理标签**。重复打开同一个应用会切回原标签。顶部可单独刷新当前应用、全屏或「独立打开」。点 × 关闭标签并释放对应页面。
+3. **收藏入口**。例如 `/workspace/?app=onepost` 会直接打开示例目录中的 OnePost。地址栏只接受已上架且设为「工作空间」的应用 ID，应用网址由后台管理。
+
+**切换时保留状态的范围**。每个应用有独立的 iframe，默认切走后只隐藏页面，输入内容、滚动位置等仍留在原页面中。浏览器本地只记录标签 ID，整页刷新后恢复标签列表，后台标签在第一次选中时才加载。关闭标签、刷新应用或离开工作空间前请先保存草稿。能否恢复未保存的内容取决于应用本身。
+
+### 设置打开方式
+
+进入 `/admin/` →「应用管理」→「编辑」→「打开方式」。保存后，首页、启动台和应用栏都使用这个设置。
+
+| 打开方式 | 适用场景 |
+| --- | --- |
+| 工作空间 | 允许嵌入的可信应用。展开「嵌入设置」可调整状态保留、附加网址参数和剪贴板权限 |
+| 新标签页 | 外部网站、限制嵌入的应用，或需要独立登录的服务 |
+
+- 「固定到工作空间应用栏」默认开启。取消固定后仍可在首页和启动台找到应用。内存占用较高的应用可关闭「切换时保留应用状态」，切回时会重新加载。
+- 附加网址参数如 `embed=true&theme=dark` 仅在 iframe 中使用，应用需要自行支持这些参数。「独立打开」始终使用原始网址。参数对访客可见，请勿填写密钥。
+- 剪贴板权限默认关闭。仅对可信应用按需开启，请求仍受浏览器授权和安全上下文限制。编辑应用网址后需重新勾选。
+- 升级时沿用原来的 `DATA_DIR/catalog.json`，无需迁移。旧条目和后台新建的应用默认在新标签页打开。全新安装的示例中，OnePost、PicMoor、Foxtone 和 Prolly Tree 已设为工作空间模式。
+
+### 嵌入与登录问题
+
+浏览器直接访问各应用，浮星坞不代理站点内容，也不代管登录凭据。启用 HTTPS 的浮星坞应配合 HTTPS 应用使用。如果页面拒绝显示、跳转登录失败或浏览器限制第三方 Cookie，可点顶部「独立打开」，或在后台改为「新标签页」。
+
+对于自己维护的应用，检查**被嵌入应用**的响应头和 Cloudflare 规则。若使用 CSP，请在现有策略的 `frame-ancestors` 中允许浮星坞的实际来源，例如 `frame-ancestors 'self' https://foxerw.com`，并检查 `X-Frame-Options` 是否冲突。仅对需要嵌入的页面开放指定来源。各应用仍需独立做好访问控制。
 
 ## 管理应用
 
@@ -34,7 +75,7 @@
 4. 拖动行首手柄或按上下箭头排序。排序作用于整个目录，筛选后请先清空筛选再排序。开关即时上下架，删除需要二次确认。所有修改直接写入服务端，其他访客下次加载即可看到，同一浏览器内已打开的首页会自动刷新。
 5. 首页支持分类、网格和列表视图。按 `/` 搜索应用名、简介或域名，按 Esc 清空。
 
-下架会从首页数据中移除应用。已知网址的人仍能直达原站，私人服务请另外配置 Cloudflare Access 或服务端鉴权。只填写可公开的网址，不要填写含密钥的链接、内网管理地址或 Tunnel 令牌。
+下架后，应用将从首页、工作空间和公开目录接口中移除。已知网址的人仍能直达原站，私人服务请另外配置 Cloudflare Access 或服务端鉴权。只填写可公开的网址，不要填写含密钥的链接、内网管理地址或 Tunnel 令牌。
 
 ## 本地运行
 
@@ -55,7 +96,7 @@ node -e "console.log(require('node:crypto').randomBytes(24).toString('base64url'
 
 ## 在 Microverse 上部署
 
-浮星坞使用 Astro 和 Node.js。首页、后台和写入接口需要常驻的 Node 进程。请使用 **Node.js 应用 (npm)**，从仓库根目录部署完整源码。本文以 `https://foxerw.com` 为例，部署到其他域名时请替换为自己的 HTTPS 地址。
+浮星坞使用 Astro 和 Node.js。首页、工作空间、后台和接口需要常驻的 Node 进程。请使用 **Node.js 应用 (npm)**，从仓库根目录部署完整源码。本文以 `https://foxerw.com` 为例，部署到其他域名时请替换为自己的 HTTPS 地址。
 
 ### 1. 创建应用并拉取源码
 
@@ -116,14 +157,14 @@ SITE_URL=https://foxerw.com
 1. 点击「启动」。Microverse 首次部署会安装依赖（含开发依赖），执行 `npm run build`，再由 PM2 执行 `npm start`。后续启动可跳过未变化的安装和构建步骤。等状态变为「运行中」，可在「更多 → 健康检查」中设置路径 `/` 和响应码 `200`。
 2. 如果已启用 Microverse 的 nginx 代理，并把 `foxerw.com` 设为基础域名，在应用行打开「根域名」开关。也可在「域名映射」中将另一个域名指向 `starport`。切换前请确认该域名当前承载的服务。
 3. 使用 Cloudflare Tunnel 时，将主站公开主机名指向上述代理并保留原始 Host。若未使用该代理，且 `cloudflared` 与应用在同一主机，可直接指向应用行显示的端口。例如，分配到 `4321` 时填写 `http://127.0.0.1:4321`。其他应用保留各自的路由。
-4. 代理应保留 Origin 和 Cookie，允许最大 6 MiB 的 JSON 请求，并对 `/`、`/admin/*`、`/api/*` 绕过缓存。建议仅通过 HTTPS 访问后台。
+4. 代理应保留 Origin 和 Cookie，允许最大 6 MiB 的 JSON 请求，并对 `/`、`/workspace*`、`/admin/*`、`/api/*` 绕过缓存。建议仅通过 HTTPS 访问后台。
 
 ### 5. 验证部署与备份
 
 - 打开 `https://foxerw.com/admin/`，用浮星坞的管理密码登录。添加一条测试应用并上架，在首页确认能看到它。下架后刷新首页，确认入口消失。
 - 第一次保存后检查 `DATA_DIR/catalog.json` 是否生成。停止再启动应用，重新登录，确认刚才的应用仍在后台且保持下架状态。完成后可删除测试条目。
 - 查看 `/rss.xml` 和 `/sitemap-0.xml` 中的链接。如果仍显示 `localhost:4321`，检查应用目录的 `.env` 和最新构建日志。如果登录提示来源错误，核对面板中的 `SITE_URL` 和浏览器地址。
-- **单独备份外部目录中的 `catalog.json`**，其中包括应用、图标、分类、顺序和版本号。Microverse 的应用 ZIP 不包含该外部目录，导出时却可能包含环境变量和密码，请妥善保管。恢复时先停服，备份当前文件，放回目标版本并核对权限后再启动。
+- **单独备份外部目录中的 `catalog.json`**，其中包括应用、打开方式、嵌入设置、图标、分类、顺序和版本号。Microverse 的应用 ZIP 不包含该外部目录，导出时却可能包含环境变量和密码，请妥善保管。恢复时先停服，备份当前文件，放回目标版本并核对权限后再启动。
 
 尚无数据文件时，首页读取 [初始目录](src/data/catalog.ts)。博客和便签沿用原地址，OnePost、PicMoor 等使用公开示例，LiveOnlyOnce 默认下架。上线前请逐项核对网址。后台最多支持 300 个应用、50 个分类，整份目录请求上限为 6 MiB。
 
@@ -141,5 +182,5 @@ npm start
 
 - 关于我位于 `src/content/about.md`，生活随笔位于 `src/content/essays/*.md`。改动这些 Markdown 文件后重新构建。
 - `npm run check` 检查类型，`npm test` 运行单元测试。
-- 先执行 `npm run build` 与 `npx playwright install chromium`，再执行 `npm run test:e2e`。测试会创建独立临时数据目录并启动本地生产服务器，覆盖登录、应用与分类操作、拖动排序、上传、上下架、退出和重启后的持久化。
+- 先执行 `npm run build` 与 `npx playwright install chromium`，再执行 `npm run test:e2e`。测试会创建独立临时数据目录并启动本地生产服务器，覆盖登录、应用与分类操作、拖动排序、上传、上下架、退出和重启后的持久化。工作空间测试使用本地模拟的跨域应用，验证切换时的输入和滚动位置、独立刷新、标签恢复以及后台配置同步。
 - 标题字体提取自 Noto Serif CJK SC，许可见 [SIL Open Font License](public/harbor-title-LICENSE.txt)。

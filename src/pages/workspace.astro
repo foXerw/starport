@@ -1,0 +1,14 @@
+---
+export const prerender = false;
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Workspace from '../components/workspace/Workspace';
+import { publishedCatalog } from '../lib/catalog';
+import { store } from '../server/store';
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
+const catalog = publishedCatalog(store.read());
+---
+<BaseLayout title="工作空间" workspace>
+  <Workspace client:load initial={catalog}/>
+</BaseLayout>

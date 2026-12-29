@@ -1,4 +1,5 @@
 // Runs against the production build with a fresh, isolated data directory.
+import { verifyWorkspace } from './workspace.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -83,12 +84,14 @@ try {
     await p.waitForFunction(() => !document.querySelector('.panel-title button')?.disabled);
   };
   await p.goto(base + '/admin/');
+  await p.waitForSelector('astro-island:not([ssr])', { state: 'attached' });
   await p.locator('input[name=password]').fill('invalid');
   await click('登录');
   await p.getByText('管理密码不正确').waitFor();
   await p.locator('input[name=password]').fill(password);
   await click('登录');
   await p.locator('.management-panel').waitFor();
+  await p.waitForSelector('astro-island:not([ssr])', { state: 'attached' });
   const cookie = (await context.cookies()).find((c) => c.name === 'starport_session');
   assert(cookie.httpOnly && cookie.sameSite === 'Strict');
   const auth = { cookie: cookie.name + '=' + cookie.value };
@@ -178,6 +181,7 @@ try {
   await click('删除浮星测试');
   await waitSave(() => click('确认删除'));
   assert(!read().apps.some((a) => a.name === '浮星测试'));
+  await verifyWorkspace({ base, context, page, p, click, waitSave, read });
   await click('退出登录');
   await p.locator('input[name=password]').waitFor();
   assert.equal((await put(read(), auth)).status, 401);

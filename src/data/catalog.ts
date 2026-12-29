@@ -12,6 +12,7 @@ export const initialCatalog: Catalog = {
   apps: [
     {
       id: 'onepost',
+      openMode: 'workspace',
       name: 'OnePost',
       url: 'https://foxerw.github.io/onepost/',
       description: 'Markdown 写作与多平台发布',
@@ -21,6 +22,7 @@ export const initialCatalog: Catalog = {
     },
     {
       id: 'picmoor',
+      openMode: 'workspace',
       name: 'PicMoor',
       url: 'https://foxerw.github.io/picmoor/',
       description: '上传、管理与分享博客配图',
@@ -57,6 +59,7 @@ export const initialCatalog: Catalog = {
     },
     {
       id: 'foxtone',
+      openMode: 'workspace',
       name: 'Foxtone',
       url: 'https://foxerw.github.io/foxtone/',
       description: '探索狐狸毛色里的主题配色',
@@ -66,6 +69,7 @@ export const initialCatalog: Catalog = {
     },
     {
       id: 'tree',
+      openMode: 'workspace',
       name: 'Prolly Tree',
       url: 'https://foxerw.github.io/Prolly-Tree-Visualizer/',
       description: '交互式概率 B 树可视化',

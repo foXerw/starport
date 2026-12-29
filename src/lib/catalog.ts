@@ -49,6 +49,12 @@ const app = z
     category: id.nullable(),
     icon: z.union([z.enum(icons), image]),
     published: z.boolean(),
+    // Catalogs saved before the workspace existed keep their original external links.
+    openMode: z.enum(['external', 'workspace']).optional(),
+    pinned: z.boolean().optional(),
+    embedParams: z.string().trim().max(512).optional(),
+    allowClipboard: z.boolean().optional(),
+    keepAlive: z.boolean().optional(),
   })
   .strict();
 const category = z.object({ id, name: z.string().trim().min(1).max(18) }).strict();

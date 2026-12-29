@@ -201,7 +201,7 @@ svg {
   }
   .topbar nav {
     font-size: 14px;
-    gap: 20px;
+    gap: clamp(10px, 3.5vw, 20px);
   }
   .admin-link {
     margin: 0;
@@ -214,11 +214,20 @@ svg {
 }
 @media (max-width: 380px) {
   .topbar nav {
-    gap: 13px;
+    gap: 10px;
     font-size: 13px;
   }
   .wordmark {
     font-size: 17px;
+  }
+}
+@media (max-width: 359px) {
+  .topbar .wordmark {
+    font-size: 0;
+    gap: 0;
+  }
+  .topbar nav {
+    gap: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
