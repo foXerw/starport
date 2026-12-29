@@ -2,7 +2,32 @@
 
 浮星坞是一个带管理后台的个人主页和 Web 工作空间。你可以从首页访问应用、阅读随笔，也可以在工作空间里一边用 OnePost 写文章，一边切到 PicMoor 挑选配图。各应用继续使用自己的域名和部署方式，支持 Cloudflare Tunnel 公开网址和 GitHub Pages。
 
-[界面预览](#界面预览) · [工作空间](#工作空间) · [桌面与应用接入指南](docs/desktop.md) · [Microverse 部署指南](#在-microverse-上部署) · [管理应用](#管理应用) · [本地运行](#本地运行)
+[下载与使用](#下载与使用) · [界面预览](#界面预览) · [工作空间](#工作空间) · [桌面与应用接入指南](docs/desktop.md) · [Microverse 部署指南](#在-microverse-上部署) · [管理应用](#管理应用) · [本地运行](#本地运行)
+
+## 下载与使用
+
+想先试试在 OnePost 写文章、从 PicMoor 选图插入正文，下载**本地联动演示包**即可。已经部署浮星坞的用户可按自己的域名选择接入方式。
+
+| [v0.2.0 发布页](https://github.com/foXerw/starport/releases/tag/v0.2.0) | 包含内容 |
+| --- | --- |
+| [下载本地联动演示包](https://github.com/foXerw/starport/releases/download/v0.2.0/Starport-Local-Demo.zip) | 浮星坞、OnePost 和 PicMoor 三个静态站点，含示例图片和本地启动脚本 |
+| [下载 OnePost 与 PicMoor 接入版](https://github.com/foXerw/starport/releases/download/v0.2.0/Starport-Connected-Apps.zip) | 两套可独立部署的静态页面，预设浮星坞来源为 `https://foxerw.com` |
+| [下载 SHA-256 校验文件](https://github.com/foXerw/starport/releases/download/v0.2.0/SHA256SUMS.txt) | 用于核对上面两个 ZIP 文件的完整性 |
+
+### 本地体验选图和便签联动
+
+1. 安装 [Node.js](https://nodejs.org/) 22.13 或更高版本，解压演示包。在含有 `start.mjs` 的 `Starport-Demo` 目录打开终端，运行 `node start.mjs`。无需安装 npm 依赖或填写 GitHub 凭据。
+2. 访问 [本地工作空间](http://127.0.0.1:4370/workspace/)，点击「写作模式」。在 OnePost 正文里放好光标，点「选配图」并选择 PicMoor。
+3. 在 PicMoor 打开示例图片详情，点「发送到浮星坞」并选择 OnePost。原稿中会插入 Markdown 图片链接。回到启动台，还可以在便签里写一段文字，点发送图标插入已打开的 OnePost。
+4. 在终端按 Ctrl + C 停止演示。脚本仅监听本机的 4370、4371、4372 端口。示例图片使用本机地址，正式发布文章前请换成公网链接。
+
+演示包关闭了管理后台和云端同步。部署完整浮星坞请使用[此版本的项目源码](https://github.com/foXerw/starport/archive/refs/tags/v0.2.0.zip)，参见 [Microverse 部署指南](#在-microverse-上部署)。
+
+### 部署 OnePost 与 PicMoor 接入版
+
+1. **先核对浮星坞的来源。** 预构建包只接受来自 `https://foxerw.com` 的工作空间消息。若协议、域名或端口不同，请按[接入指南](docs/desktop.md#接入-onepost-与-picmoor)用 `scripts/connect-apps.mjs` 和两个应用的原始静态文件重新生成。
+2. 把 `onepost/` 和 `picmoor/` 分别部署到与浮星坞来源不同的独立 HTTPS 站点，确保允许浮星坞嵌入。PicMoor 静态版支持示例和 GitHub 模式，图床后端需单独部署。
+3. 在浮星坞「管理后台 → 应用管理」中为两项应用填写部署后的网址，选择「工作空间」。展开「嵌入设置」，勾选「切换时保留应用状态」和「允许此来源与工作空间通信」，保存并上架。打开这两个应用即可体验选图回传。
 
 ## 界面预览
 
