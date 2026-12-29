@@ -2,7 +2,27 @@
 
 个人应用目录与随笔站。应用继续部署在各自的域名上，浮星坞负责展示和跳转。支持 Cloudflare Tunnel 已发布的网址、独立域名和 GitHub Pages。
 
-[Microverse 部署指南](#在-microverse-上部署) · [管理应用](#管理应用) · [本地运行](#本地运行)
+[界面预览](#界面预览) · [Microverse 部署指南](#在-microverse-上部署) · [管理应用](#管理应用) · [本地运行](#本地运行)
+
+## 界面预览
+
+![浮星坞首页，展示应用搜索、分类筛选和应用卡片](docs/screenshots/home.png)
+
+<details>
+<summary>查看管理后台</summary>
+
+![管理后台，可拖动排序、编辑应用和切换上架状态](docs/screenshots/admin.png)
+
+</details>
+
+<details>
+<summary>查看手机端首页、后台和添加应用表单</summary>
+
+| 首页 | 应用管理 | 添加应用 |
+| :---: | :---: | :---: |
+| ![手机端应用目录](docs/screenshots/mobile-home.png) | ![手机端排序和上下架操作](docs/screenshots/mobile-admin.png) | ![手机端填写名称和网址、选择图标与分类](docs/screenshots/mobile-editor.png) |
+
+</details>
 
 ## 管理应用
 
