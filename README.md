@@ -2,6 +2,8 @@
 
 个人应用目录与随笔站。应用继续部署在各自的域名上，浮星坞负责展示和跳转。支持 Cloudflare Tunnel 已发布的网址、独立域名和 GitHub Pages。
 
+[Microverse 部署指南](#在-microverse-上部署) · [管理应用](#管理应用) · [本地运行](#本地运行)
+
 ## 管理应用
 
 打开首页右上角的「管理」，或直接访问 `/admin/`，用管理密码登录。
@@ -31,31 +33,89 @@ node -e "console.log(require('node:crypto').randomBytes(24).toString('base64url'
 
 未配置密码或密码不足 12 位时，后台和写入接口保持锁定。不要提交或公开 `.env`。管理会话持续 12 小时，退出或服务重启会使会话失效。连续 1 分钟内登录失败 8 次会暂时限制登录。
 
-## 部署到 Microverse 或 Node 服务器
+## 在 Microverse 上部署
 
-项目以 Astro 和 Node 运行。首页、后台和写入接口依赖服务端，随笔与关于页面仍在构建时生成。部署时使用站点根路径，运行一个 Node 进程，并为应用提供可写的持久化目录。
+浮星坞使用 Astro 和 Node.js。首页、后台和写入接口需要常驻的 Node 进程。请使用 **Node.js 应用 (npm)**，从仓库根目录部署完整源码。本文以 `https://foxerw.com` 为例，部署到其他域名时请替换为自己的 HTTPS 地址。
 
-| 环境变量 | 用途 |
+### 1. 创建应用并拉取源码
+
+1. 在 [Microverse](https://github.com/kuoluosaigai/microverse/blob/main/README.zh-CN.md) 主机上用 `node -v` 确认运行平台和 PM2 的账号使用 Node.js 22.13 或更高版本，推荐 Node.js 24。
+2. 在仪表板点击「创建应用」，填写下表。已有 `starport` 应用请先备份数据、停止应用，再到「更多 → Git」核对仓库和分支。
+3. 进入「更多 → Git → 拉取更新」，等待源码同步到应用目录。确认目录顶层有 `package.json`、`server.mjs` 和 `src/`。如果通过 ZIP 上传，请选用未绑定 Git 的 npm 应用，解压后保持同样的目录结构。
+
+| 设置 | 填写内容 |
 | --- | --- |
-| `SITE_URL` | 主站完整地址，例如 `https://foxerw.com`，构建和运行时均设置。用于 RSS、站点地图、来源检查和 HTTPS Cookie |
-| `ADMIN_PASSWORD` | 服务端管理密码。生产环境通过平台的密钥设置注入 |
-| `DATA_DIR` | 持久化目录，默认 `./data`。生产建议指向应用发布目录以外的挂载路径，如 `/var/lib/starport` |
-| `PORT` | HTTP 端口，默认 4321，Microverse 可自动分配 |
-| `HOST` | 监听地址，生产默认 `0.0.0.0`。仅需本地访问时设为 `127.0.0.1` |
+| 应用名称 | `starport` |
+| 部署类型 | Node.js 应用 (npm) |
+| Git 仓库地址 | `https://github.com/foXerw/starport.git` |
+| 分支 | `main` |
+| 自动更新 | 首次部署建议关闭，验证后按需开启 |
+| 蓝绿部署 | 关闭。当前文件存储按单进程写入设计 |
+
+### 2. 准备持久化目录
+
+用**运行 Microverse 和 PM2 的账号**在服务器上执行以下命令，创建一个位于应用代码目录之外的独立目录，并打印绝对路径。
+
+```sh
+install -d -m 700 "$HOME/.local/share/starport"
+realpath "$HOME/.local/share/starport"
+```
+
+将输出的完整路径填入下一步的 `DATA_DIR`，例如 `/home/deploy/.local/share/starport`。只填目录路径，无需追加 `catalog.json`。面板不会替你展开 `~` 或 `$HOME`。运行账号需要在目录中创建、写入和重命名文件的权限。使用容器时，先挂载持久卷，再填写进程能访问的容器内绝对路径。
+
+**已有数据时先停服迁移。** 如果以前使用默认路径 `./data/catalog.json`，请先停止应用并备份原文件，再将它复制到新目录，确认目标文件没有被意外覆盖。修改路径不会自动迁移数据。即使平台启用了 `APP_RUNTIME_ROOT`，本版本的浮星坞仍需显式填写 `DATA_DIR`，不会自动读取 `MICROVERSE_DATA_DIR`。
+
+### 3. 设置管理密码与站点地址
+
+先在可信终端生成一个独立随机密码，保存到密码管理器。
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(24).toString('base64url'))"
+```
+
+在 **starport 这一行 → 更多 → 环境变量** 中逐项添加并保存。这里的管理密码只用于浮星坞的 `/admin/`，与 Microverse 控制台密码相互独立。
+
+| 变量 | 示例或填写方式 |
+| --- | --- |
+| `ADMIN_PASSWORD` | 粘贴上一步生成的随机密码，至少 12 位。留空或过短时，后台和写入接口锁定 |
+| `DATA_DIR` | 第 2 步打印的绝对路径，例如 `/home/deploy/.local/share/starport` |
+| `SITE_URL` | `https://foxerw.com`，与浏览器访问的协议和域名一致，用于来源检查和 HTTPS Cookie |
+| `PORT` | 留给 Microverse 自动分配和注入，无需添加 |
+| `HOST` | 默认 `0.0.0.0`。反向代理与应用在同一主机且只需本机连接时，可填 `127.0.0.1` |
+
+**构建时也要提供站点地址。** 当前 Microverse 会先执行构建，再把面板变量注入运行进程。请在服务器的浮星坞应用目录中编辑与 `package.json` 同级的 `.env`（默认位置为 Microverse 目录下的 `apps/starport/.env`）。只需写入下面这一行，让 Astro 构建 RSS 和站点地图时使用正确的域名。
+
+```dotenv
+SITE_URL=https://foxerw.com
+```
+
+如果文件已存在，请保留其他设置。管理密码只放在应用面板。切换域名时同步修改两处地址并重新构建。更换管理密码时更新面板中的 `ADMIN_PASSWORD`，保存后**停止应用再点击启动**，以便重新读取环境变量。原会话随进程退出而失效。
+
+### 4. 启动并接入域名
+
+1. 点击「启动」。Microverse 首次部署会安装依赖（含开发依赖），执行 `npm run build`，再由 PM2 执行 `npm start`。后续启动可跳过未变化的安装和构建步骤。等状态变为「运行中」，可在「更多 → 健康检查」中设置路径 `/` 和响应码 `200`。
+2. 如果已启用 Microverse 的 nginx 代理，并把 `foxerw.com` 设为基础域名，在应用行打开「根域名」开关。也可在「域名映射」中将另一个域名指向 `starport`。切换前请确认该域名当前承载的服务。
+3. 使用 Cloudflare Tunnel 时，将主站公开主机名指向上述代理并保留原始 Host。若未使用该代理，且 `cloudflared` 与应用在同一主机，可直接指向应用行显示的端口。例如，分配到 `4321` 时填写 `http://127.0.0.1:4321`。其他应用保留各自的路由。
+4. 代理应保留 Origin 和 Cookie，允许最大 6 MiB 的 JSON 请求，并对 `/`、`/admin/*`、`/api/*` 绕过缓存。建议仅通过 HTTPS 访问后台。
+
+### 5. 验证部署与备份
+
+- 打开 `https://foxerw.com/admin/`，用浮星坞的管理密码登录。添加一条测试应用并上架，在首页确认能看到它。下架后刷新首页，确认入口消失。
+- 第一次保存后检查 `DATA_DIR/catalog.json` 是否生成。停止再启动应用，重新登录，确认刚才的应用仍在后台且保持下架状态。完成后可删除测试条目。
+- 查看 `/rss.xml` 和 `/sitemap-0.xml` 中的链接。如果仍显示 `localhost:4321`，检查应用目录的 `.env` 和最新构建日志。如果登录提示来源错误，核对面板中的 `SITE_URL` 和浏览器地址。
+- **单独备份外部目录中的 `catalog.json`**，其中包括应用、图标、分类、顺序和版本号。Microverse 的应用 ZIP 不包含该外部目录，导出时却可能包含环境变量和密码，请妥善保管。恢复时先停服，备份当前文件，放回目标版本并核对权限后再启动。
+
+尚无数据文件时，首页读取 [初始目录](src/data/catalog.ts)。博客和便签沿用原地址，OnePost、PicMoor 等使用公开示例，LiveOnlyOnce 默认下架。上线前请逐项核对网址。后台最多支持 300 个应用、50 个分类，整份目录请求上限为 6 MiB。
+
+## 直接在 Node.js 服务器上运行
+
+按上面的说明配置 `SITE_URL`、`ADMIN_PASSWORD` 和 `DATA_DIR`。独立部署时可将它们写入仅运行账号可读的项目根目录 `.env`。在项目根目录执行以下命令，默认监听端口为 `4321`。
 
 ```sh
 npm ci
 npm run build
 npm start
 ```
-
-在 Microverse 中将 Starport 设为根域默认应用，确保根域流量到达 Microverse。若直接运行 Node，让 Tunnel 的主站路由指向此服务的监听地址。其他应用已有的 Tunnel 路由无需修改。生产环境请使用 HTTPS，保留浏览器的 Origin 和 Cookie，确保反向代理不会缓存 `/`、`/admin/` 和 `/api/*`，并允许上传最大 6 MiB 的 JSON 请求。
-
-### 目录迁移与备份
-
-首次运行没有数据文件时，首页读取 `src/data/catalog.ts`。初始目录沿用博客和便签地址，并加入 OnePost、PicMoor 等公开示例，LiveOnlyOnce 默认下架。上线前请核对实际地址，也可以在首次保存前替换初始目录。
-
-后台第一次保存会生成 `DATA_DIR/catalog.json`，其中包含应用、图标、分类、顺序和版本号。发布新版本时务必保留这个目录，避免将它放在 `dist`、`public` 或会被重新创建的容器文件系统内。备份时复制该文件。恢复时停止服务、替换文件再启动。单进程内使用版本检查和原子替换，避免多个窗口相互覆盖。当前适合单实例部署，最多支持 300 个应用、50 个分类，整个目录请求上限 6 MiB。
 
 ## 内容与测试
 
