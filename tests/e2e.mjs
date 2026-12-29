@@ -166,8 +166,12 @@ try {
   await p.setViewportSize({ width: 375, height: 812 });
   await waitSave(() => p.getByRole('switch', { name: '下架浮星测试' }).click());
   assert(!(await home()).includes('sample.example.com'));
+  await item.waitFor({ state: 'detached' });
+  await page.waitForSelector('astro-island:not([ssr])', { state: 'attached' });
   await waitSave(() => p.getByRole('switch', { name: '上架浮星测试' }).click());
   assert((await home()).includes('sample.example.com'));
+  await item.waitFor();
+  await page.waitForSelector('astro-island:not([ssr])', { state: 'attached' });
   console.log('Upload, drag, category edits, search, list mode and mobile publish/unpublish verified');
   for (const width of [320, 390, 768, 1000, 1440]) {
     for (const tab of [page, p]) {
@@ -181,6 +185,7 @@ try {
   await click('删除浮星测试');
   await waitSave(() => click('确认删除'));
   assert(!read().apps.some((a) => a.name === '浮星测试'));
+  await item.waitFor({ state: 'detached' });
   await verifyWorkspace({ base, context, page, p, click, waitSave, read });
   await click('退出登录');
   await p.locator('input[name=password]').waitFor();

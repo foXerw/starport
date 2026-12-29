@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>离线启动台 · 浮星坞</title>
+    <style>
+      body {
+        color: white;
+        font: 16px/1.6 system-ui;
+        background: #080f1f;
+        margin: 0;
+      }
+      body:before {
+        content: '';
+        position: fixed;
+        inset: 0 0 35%;
+        z-index: -1;
+        background:
+          linear-gradient(0deg, #080f1f, transparent),
+          url(/harbor.webp) 75% center/cover;
+      }
+      main {
+        width: min(880px, 85%);
+        margin: 18vh auto;
+      }
+      button,
+      input,
+      a {
+        font: inherit;
+        display: inline-block;
+        border: 1px solid #91a8d352;
+        background: #132343ce;
+        border-radius: 12px;
+        padding: 10px 17px;
+        color: white;
+        margin: 5px;
+        text-decoration: none;
+      }
+      button {
+        cursor: pointer;
+        color: #ffda97;
+      }
+      input {
+        max-width: 75%;
+      }
+      nav {
+        margin-top: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>浮星坞 · 离线启动台</h1>
+      <p>这里只列出上次访问时的公开入口。使用在线应用需要网络连接。</p>
+      <input type="search" placeholder="搜索应用" aria-label="搜索应用" /><button>重新连接</button>
+      <nav></nav>
+    </main>
+    <script src="/offline.js"></script>
+  </body>
+</html>

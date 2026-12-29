@@ -16,7 +16,12 @@ export default function Login({ enabled }: { enabled: boolean }) {
         headers: { 'Content-Type': 'application/json', 'X-Starport': '1' },
         body: JSON.stringify({ password }),
       });
-      if (response.ok) return window.location.reload();
+      if (response.ok) {
+        try {
+          localStorage.setItem('starport:identity', String(Date.now()));
+        } catch {}
+        return window.location.reload();
+      }
       setError((await response.json()).error);
     } catch {
       setError('连接失败，请稍后重试');

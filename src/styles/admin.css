@@ -668,3 +668,60 @@ body:has(dialog[open]) {
     font-size: 13px;
   }
 }
+.panel-tabs {
+  overflow-x: auto;
+}
+.panel-tabs button {
+  white-space: nowrap;
+  flex: none;
+}
+.discovery {
+  margin: 24px 0;
+  border-radius: 16px;
+  border: 1px solid #293853;
+  padding: 0 22px;
+  background: #111c30;
+}
+.discovery > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid #293853;
+  flex-wrap: wrap;
+}
+.discovery > div > :last-child {
+  margin-left: auto;
+}
+.discovery > div span:first-child {
+  width: 45%;
+  overflow-wrap: anywhere;
+}
+.discovery p,
+.discovery small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+}
+.discovery p {
+  padding: 16px 0;
+}
+@media (max-width: 540px) {
+  .management .panel-tabs button {
+    font-size: 13px;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .discovery > div span:first-child {
+    width: 100%;
+  }
+}
+@media (max-width: 540px) {
+  .management .panel-tabs {
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .management .panel-tabs button {
+    padding-inline: 3px;
+  }
+}

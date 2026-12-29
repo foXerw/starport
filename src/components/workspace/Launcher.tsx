@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type RefObject } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { ArrowUpRight, ChevronDown, Search, X, SearchX, Layers } from 'lucide-react';
 import { AppIcon } from '../AppIcon';
 import { launchHref } from '../../lib/workspace';
@@ -29,8 +29,12 @@ export default function Launcher({
   hidden,
   launch,
   input,
+  extras,
+  widgets,
 }: {
   catalog: Catalog;
+  extras: ReactNode;
+  widgets: ReactNode;
   hidden: boolean;
   launch: (e: MouseEvent<HTMLAnchorElement>, app: App) => void;
   input: RefObject<HTMLInputElement | null>;
@@ -83,6 +87,7 @@ export default function Launcher({
             )}
           </div>
         </div>
+        {extras}
         <div className="library-heading">
           <h1>
             <Layers size={19} />
@@ -110,6 +115,7 @@ export default function Launcher({
             </a>
           ))}
         </div>
+        {!query && current === 'all' && widgets}
         {!results.length && (
           <div className="desk-empty" role="status">
             <SearchX size={28} />

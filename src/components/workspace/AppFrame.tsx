@@ -7,10 +7,12 @@ export default function AppFrame({
   app,
   active,
   reload,
+  hello,
 }: {
   app: App;
   active: boolean;
   reload: number;
+  hello: (app: App) => void;
 }) {
   const [visited, visit] = useState(false);
   useEffect(() => {
@@ -22,15 +24,16 @@ export default function AppFrame({
   return (
     <section hidden={!active} className="frame-stage" aria-label={app.name}>
       <DocumentFrame
-        key={JSON.stringify([src, app.allowClipboard === true, reload])}
+        key={JSON.stringify([src, app.allowClipboard === true, app.bridge === true, reload])}
         app={app}
         src={src}
+        hello={hello}
       />
     </section>
   );
 }
 
-function DocumentFrame({ app, src }: { app: App; src: string }) {
+function DocumentFrame({ app, src, hello }: { app: App; src: string; hello: (app: App) => void }) {
   const [loaded, markLoaded] = useState(false);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -71,7 +74,10 @@ function DocumentFrame({ app, src }: { app: App; src: string }) {
             ? "clipboard-read 'src'; clipboard-write 'src'"
             : "clipboard-read 'none'; clipboard-write 'none'"
         }
-        onLoad={() => markLoaded(true)}
+        onLoad={() => {
+          markLoaded(true);
+          hello(app);
+        }}
       />
     </>
   );

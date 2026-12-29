@@ -1,5 +1,6 @@
 ---
 export const prerender = false;
+import { principal } from '../server/viewer';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Directory from '../components/Directory';
 import RecentActivity from '../components/RecentActivity.astro';
@@ -9,7 +10,8 @@ import { publishedCatalog } from '../lib/catalog';
 import { store } from '../server/store';
 
 Astro.response.headers.set('Cache-Control', 'no-store');
-const catalog = publishedCatalog(store.read());
+const viewer = await principal(Astro);
+const catalog = publishedCatalog(store.read(), viewer);
 const essays = sortByDateDesc(await getCollection('essays', ({ data }) => !data.draft)).slice(0, 3);
 ---
 <BaseLayout home title="浮星坞" description="狐狸的个人应用与随笔，停靠在这一片星光下。">

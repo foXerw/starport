@@ -28,7 +28,7 @@ export default function Directory({ catalog }: { catalog: Catalog }) {
       }
     };
     const sync = (e: StorageEvent) => {
-      if (e.key === 'starport:updated') window.location.reload();
+      if (e.key === 'starport:updated' || e.key === 'starport:identity') window.location.reload();
     };
     const back = (e: PageTransitionEvent) => {
       if (e.persisted) window.location.reload();

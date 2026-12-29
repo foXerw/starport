@@ -55,6 +55,9 @@ const app = z
     embedParams: z.string().trim().max(512).optional(),
     allowClipboard: z.boolean().optional(),
     keepAlive: z.boolean().optional(),
+    bridge: z.boolean().optional(),
+    private: z.boolean().optional(),
+    members: z.array(z.string().trim().email().max(254).toLowerCase()).max(100).optional(),
   })
   .strict();
 const category = z.object({ id, name: z.string().trim().min(1).max(18) }).strict();
@@ -90,8 +93,19 @@ export type Catalog = z.infer<typeof catalogSchema>;
 export type App = Catalog['apps'][number];
 export type Category = Catalog['categories'][number];
 
-export function publishedCatalog(catalog: Catalog): Catalog {
-  const apps = catalog.apps.filter((a) => a.published);
+export function publishedCatalog(
+  catalog: Catalog,
+  viewer?: { admin: boolean; email?: string } | null,
+): Catalog {
+  const apps = catalog.apps
+    .filter(
+      (a) =>
+        a.published &&
+        (!a.private ||
+          viewer?.admin ||
+          (viewer?.email && (!a.members?.length || a.members.includes(viewer.email)))),
+    )
+    .map(({ members, ...app }) => app);
   return {
     revision: catalog.revision,
     apps,

@@ -7,6 +7,7 @@ import {
   Layers,
   LayoutGrid,
   LogOut,
+  Server,
   Pencil,
   Plus,
   Search,
@@ -15,6 +16,7 @@ import {
 import { AppIcon } from '../AppIcon';
 import { catalogSchema, type App, type Catalog, type Category } from '../../lib/catalog';
 import { Actions, Editor, Modal } from './Editor';
+import { Discovery } from './Discovery';
 import { Order, SortableList } from './SortableList';
 
 type Dialog =
@@ -36,6 +38,7 @@ function reorder<T>(items: T[], from: number, to: number) {
 
 export default function Admin({ initial }: { initial: Catalog }) {
   const [catalog, update] = useState(initial);
+  const [discover, setDiscover] = useState(false);
   const [manageCategories, setTab] = useState(false);
   const [query, search] = useState('');
   const [filter, setFilter] = useState('all');
@@ -119,6 +122,9 @@ export default function Admin({ initial }: { initial: Catalog }) {
         headers: { 'X-Starport': '1', 'Content-Type': 'application/json' },
       });
       if (!response.ok) throw Error();
+      try {
+        localStorage.setItem('starport:identity', String(Date.now()));
+      } catch {}
       window.location.replace('/admin/');
     } catch {
       setError('退出失败，请重试');
@@ -174,7 +180,9 @@ export default function Admin({ initial }: { initial: Catalog }) {
 
   const subject = manageCategories ? '分类' : '应用';
   const title =
-    dialog?.kind === 'remove' ? '删除' + subject : (dialog?.item.name ? '编辑' : '添加') + subject;
+    dialog?.kind === 'remove'
+      ? '删除' + subject
+      : (ordered.some((x) => x.id === dialog?.item.id) ? '编辑' : '添加') + subject;
   return (
     <div className="management-panel">
       <header>
@@ -210,9 +218,10 @@ export default function Admin({ initial }: { initial: Catalog }) {
           {[LayoutGrid, Layers].map((Icon, i) => (
             <button
               key={i}
-              aria-pressed={manageCategories === !!i}
+              aria-pressed={!discover && manageCategories === !!i}
               disabled={busy}
               onClick={() => {
+                setDiscover(false);
                 setTab(!!i);
                 setError('');
               }}
@@ -221,156 +230,198 @@ export default function Admin({ initial }: { initial: Catalog }) {
               {i ? '分类管理' : '应用管理'}
             </button>
           ))}
+          <button
+            aria-pressed={discover}
+            disabled={busy}
+            onClick={() => {
+              setTab(false);
+              setDiscover(true);
+            }}
+          >
+            <Server size={17} />
+            发现应用
+          </button>
         </div>
-        {!manageCategories && (
-          <div className="panel-filters">
-            <label>
-              <Search size={17} />
-              <input
-                aria-label="搜索应用"
-                type="search"
-                value={query}
-                placeholder="搜索应用或网址"
-                onChange={(e) => search(e.target.value)}
-              />
-            </label>
-            <select aria-label="筛选分类" value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option value="all">全部分类</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-              <option value="none">未分类</option>
-            </select>
-            <select aria-label="筛选状态" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="all">全部状态</option>
-              <option value="on">已上架</option>
-              <option value="off">已下架</option>
-            </select>
-          </div>
-        )}
-        {!dialog && error && (
-          <p role="alert" className="problem">
-            {error}
-          </p>
-        )}
-        <div className={'panel-table ' + (manageCategories ? 'categories' : '')}>
-          <div className="panel-row heading">
-            <span>排序</span>
-            <span>{subject}名称</span>
-            <span>{manageCategories ? '应用数量' : '分类'}</span>
-            {!manageCategories && <span>上架状态</span>}
-            <span>操作</span>
-          </div>
-          <SortableList disabled={cannotSort} move={move}>
-            {ordered.map((item, i) => {
-              const app = manageCategories ? null : visible[i];
-              const category = categories.find((c) => c.id === app?.category)?.name || '未分类';
-              return (
-                <div key={item.id} className="panel-row entry">
-                  <Order
-                    name={item.name}
-                    total={ordered.length}
-                    index={i}
-                    disabled={cannotSort}
-                    move={move}
+        {discover ? (
+          <Discovery
+            apps={apps}
+            busy={busy}
+            add={(s) =>
+              open({
+                kind: 'app',
+                item: {
+                  id: crypto.randomUUID(),
+                  name: s.name.slice(0, 40),
+                  url: 'https://' + s.host,
+                  icon: 'globe',
+                  description: '',
+                  category: null,
+                  published: false,
+                  private: true,
+                },
+              })
+            }
+          />
+        ) : (
+          <>
+            {!manageCategories && (
+              <div className="panel-filters">
+                <label>
+                  <Search size={17} />
+                  <input
+                    aria-label="搜索应用"
+                    type="search"
+                    value={query}
+                    placeholder="搜索应用或网址"
+                    onChange={(e) => search(e.target.value)}
                   />
-                  {app ? (
-                    <>
-                      <div className="identity">
-                        <AppIcon icon={app.icon} />
-                        <div>
-                          <b title={app.openMode === 'workspace' ? '工作空间' : '新标签页'}>
-                            {app.name}
-                            {app.openMode === 'workspace' ? (
-                              <PanelsTopLeft size={14} aria-label="工作空间" />
-                            ) : (
-                              <ArrowUpRight size={14} aria-label="新标签页" />
-                            )}
-                          </b>
-                          <a href={app.url} title={app.url} target="_blank" rel="noopener noreferrer">
-                            {app.url.replace(/^https?:\/\//i, '')}
-                          </a>
-                        </div>
+                </label>
+                <select aria-label="筛选分类" value={filter} onChange={(e) => setFilter(e.target.value)}>
+                  <option value="all">全部分类</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                  <option value="none">未分类</option>
+                </select>
+                <select aria-label="筛选状态" value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <option value="all">全部状态</option>
+                  <option value="on">已上架</option>
+                  <option value="off">已下架</option>
+                </select>
+              </div>
+            )}
+            {!dialog && error && (
+              <p role="alert" className="problem">
+                {error}
+              </p>
+            )}
+            <div className={'panel-table ' + (manageCategories ? 'categories' : '')}>
+              <div className="panel-row heading">
+                <span>排序</span>
+                <span>{subject}名称</span>
+                <span>{manageCategories ? '应用数量' : '分类'}</span>
+                {!manageCategories && <span>上架状态</span>}
+                <span>操作</span>
+              </div>
+              <SortableList disabled={cannotSort} move={move}>
+                {ordered.map((item, i) => {
+                  const app = manageCategories ? null : visible[i];
+                  const category = categories.find((c) => c.id === app?.category)?.name || '未分类';
+                  return (
+                    <div key={item.id} className="panel-row entry">
+                      <Order
+                        name={item.name}
+                        total={ordered.length}
+                        index={i}
+                        disabled={cannotSort}
+                        move={move}
+                      />
+                      {app ? (
+                        <>
+                          <div className="identity">
+                            <AppIcon icon={app.icon} />
+                            <div>
+                              <b title={app.openMode === 'workspace' ? '工作空间' : '新标签页'}>
+                                {app.name}
+                                {app.openMode === 'workspace' ? (
+                                  <PanelsTopLeft size={14} aria-label="工作空间" />
+                                ) : (
+                                  <ArrowUpRight size={14} aria-label="新标签页" />
+                                )}
+                              </b>
+                              <a
+                                href={app.url}
+                                title={app.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {app.url.replace(/^https?:\/\//i, '')}
+                              </a>
+                            </div>
+                          </div>
+                          <span className="cat-name">{category}</span>
+                          <button
+                            role="switch"
+                            disabled={busy}
+                            aria-checked={app.published}
+                            className="status-toggle"
+                            aria-label={(app.published ? '下架' : '上架') + app.name}
+                            onClick={() =>
+                              save(
+                                { apps: upsert(apps, { ...app, published: !app.published }) },
+                                app.published ? '应用已下架' : '应用已上架',
+                              )
+                            }
+                          >
+                            <span className="switch">
+                              <span />
+                            </span>
+                            {app.published ? '已上架' : '已下架'}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <span className="identity">
+                            <Folder size={21} />
+                            <b>{item.name}</b>
+                          </span>
+                          <span className="cat-name">
+                            {apps.filter((a) => a.category === item.id).length} 个应用
+                          </span>
+                        </>
+                      )}
+                      <div className="row-actions">
+                        <button
+                          className="icon-button"
+                          title="编辑"
+                          aria-label={'编辑' + item.name}
+                          disabled={busy}
+                          onClick={() =>
+                            open(app ? { kind: 'app', item: app } : { kind: 'category', item })
+                          }
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          className="icon-button remove"
+                          title="删除"
+                          aria-label={'删除' + item.name}
+                          disabled={busy}
+                          onClick={() => open({ kind: 'remove', item })}
+                        >
+                          <Trash2 size={16} />
+                        </button>
                       </div>
-                      <span className="cat-name">{category}</span>
-                      <button
-                        role="switch"
-                        disabled={busy}
-                        aria-checked={app.published}
-                        className="status-toggle"
-                        aria-label={(app.published ? '下架' : '上架') + app.name}
-                        onClick={() =>
-                          save(
-                            { apps: upsert(apps, { ...app, published: !app.published }) },
-                            app.published ? '应用已下架' : '应用已上架',
-                          )
-                        }
-                      >
-                        <span className="switch">
-                          <span />
-                        </span>
-                        {app.published ? '已上架' : '已下架'}
+                    </div>
+                  );
+                })}
+              </SortableList>
+              {!ordered.length && (
+                <div className="no-results">
+                  {manageCategories ? (
+                    '暂无分类'
+                  ) : apps.length ? (
+                    <>
+                      无匹配应用{' '}
+                      <button type="button" onClick={clearFilters}>
+                        清空筛选
                       </button>
                     </>
                   ) : (
-                    <>
-                      <span className="identity">
-                        <Folder size={21} />
-                        <b>{item.name}</b>
-                      </span>
-                      <span className="cat-name">
-                        {apps.filter((a) => a.category === item.id).length} 个应用
-                      </span>
-                    </>
+                    '暂无应用'
                   )}
-                  <div className="row-actions">
-                    <button
-                      className="icon-button"
-                      title="编辑"
-                      aria-label={'编辑' + item.name}
-                      disabled={busy}
-                      onClick={() => open(app ? { kind: 'app', item: app } : { kind: 'category', item })}
-                    >
-                      <Pencil size={16} />
-                    </button>
-                    <button
-                      className="icon-button remove"
-                      title="删除"
-                      aria-label={'删除' + item.name}
-                      disabled={busy}
-                      onClick={() => open({ kind: 'remove', item })}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
                 </div>
-              );
-            })}
-          </SortableList>
-          {!ordered.length && (
-            <div className="no-results">
-              {manageCategories ? (
-                '暂无分类'
-              ) : apps.length ? (
-                <>
-                  无匹配应用{' '}
-                  <button type="button" onClick={clearFilters}>
-                    清空筛选
-                  </button>
-                </>
-              ) : (
-                '暂无应用'
               )}
             </div>
-          )}
-        </div>
-        <p className="sort-tip">
-          {cannotSort && !busy
-            ? '清空筛选后可调整排序。'
-            : '拖动左侧手柄或使用上下箭头排序，修改后自动保存。'}
-        </p>
+            <p className="sort-tip">
+              {cannotSort && !busy
+                ? '清空筛选后可调整排序。'
+                : '拖动左侧手柄或使用上下箭头排序，修改后自动保存。'}
+            </p>
+          </>
+        )}
       </section>
       {toast && (
         <div className="toast" role="status">
@@ -383,6 +434,7 @@ export default function Admin({ initial }: { initial: Catalog }) {
           {dialog.kind === 'app' && (
             <Editor
               initial={dialog.item}
+              creating={!apps.some((a) => a.id === dialog.item.id)}
               categories={categories}
               close={close}
               busy={busy}

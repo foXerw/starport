@@ -100,12 +100,14 @@ async function thumbnail(file: File) {
 
 export function Editor({
   initial,
+  creating,
   categories,
   submit,
   close,
   busy,
 }: {
   initial: App;
+  creating: boolean;
   categories: Category[];
   submit: (app: App, category?: Category) => void;
   close: () => void;
@@ -115,6 +117,8 @@ export function Editor({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [published, publish] = useState(initial.published);
+  const [restricted, restrict] = useState(initial.private === true);
+  const [bridge, enableBridge] = useState(initial.bridge === true);
   const [mode, setMode] = useState(initial.openMode ?? 'external');
   const [clipboard, setClipboard] = useState(initial.allowClipboard === true);
   const [category, choose] = useState(initial.category || '');
@@ -140,6 +144,11 @@ export function Editor({
     const get = (key: string) => String(fields.get(key) || '').trim();
     const url = get('url');
     const name = get('name');
+    const members = get('members')
+      .split(/[,，\s]+/)
+      .filter(Boolean);
+    if (restricted && members.some((email) => !/^\S+@\S+\.\S+$/.test(email)))
+      return setError('请检查成员邮箱格式');
     if (!name) return setError('请填写应用名称');
     const custom = category === '+';
     const newCategory = custom ? { id: crypto.randomUUID(), name: get('categoryName') } : undefined;
@@ -154,6 +163,9 @@ export function Editor({
         category: newCategory?.id || category || null,
         published,
         openMode: mode,
+        private: restricted,
+        members: restricted ? members : [],
+        bridge: mode === 'workspace' && bridge,
         pinned: fields.has('pinned'),
         keepAlive: fields.has('keepAlive'),
         embedParams: get('embedParams'),
@@ -230,7 +242,10 @@ export function Editor({
           placeholder="https://example.com"
           maxLength={2048}
           defaultValue={initial.url}
-          onChange={() => setClipboard(false)}
+          onChange={() => {
+            setClipboard(false);
+            enableBridge(false);
+          }}
           required
         />
       </label>
@@ -311,6 +326,10 @@ export function Editor({
             />
             允许应用请求读写剪贴板
           </label>
+          <label className="pref">
+            <input type="checkbox" checked={bridge} onChange={(e) => enableBridge(e.target.checked)} />
+            允许此来源与工作空间通信
+          </label>
           <p>仅嵌入可信网站。若对方禁止嵌入或登录异常，请改用新标签页。</p>
         </details>
         <label className="pref">
@@ -318,6 +337,21 @@ export function Editor({
           固定到工作空间应用栏
         </label>
       </fieldset>
+      <label className="pref">
+        <input type="checkbox" checked={restricted} onChange={(e) => restrict(e.target.checked)} />
+        仅登录成员可见
+      </label>
+      <div hidden={!restricted}>
+        <label>
+          限定成员邮箱 <small>选填，用逗号分隔</small>
+          <input
+            name="members"
+            placeholder="留空时所有登录成员可见"
+            defaultValue={initial.members?.join(', ')}
+          />
+        </label>
+        <small>管理员始终可见。原站仍需独立鉴权。</small>
+      </div>
       <div className="publication">
         <span>上架到首页和工作空间</span>
         <button
@@ -335,7 +369,7 @@ export function Editor({
       <Actions
         close={close}
         busy={busy || uploading}
-        text={initial.name ? '保存修改' : published ? '保存并上架' : '保存应用'}
+        text={!creating ? '保存修改' : published ? '保存并上架' : '保存应用'}
       />
     </form>
   );
