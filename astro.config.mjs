@@ -1,15 +1,22 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
-import { loadEnv } from 'vite';
+import node from '@astrojs/node';
+import react from '@astrojs/react';
+import { existsSync } from 'node:fs';
 
-const env = loadEnv(process.env.NODE_ENV || 'development', process.cwd(), '');
-const SITE_URL = process.env.SITE_URL || env.SITE_URL || 'http://localhost:4321';
-const BASE_PATH = process.env.BASE_PATH || env.BASE_PATH || '/';
+if (existsSync('.env')) process.loadEnvFile();
+const site = process.env.SITE_URL || 'http://localhost:4321';
 
 export default defineConfig({
-  site: SITE_URL,
-  base: BASE_PATH,
-  integrations: [sitemap()],
-  vite: { plugins: [tailwindcss()] },
+  site,
+  adapter: node({ mode: 'standalone' }),
+  integrations: [react(), sitemap({ filter: (page) => !new URL(page).pathname.startsWith('/admin') })],
+  vite: {
+    plugins: [tailwindcss()],
+    server: {
+      cors: false,
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/catalog.json*'] },
+    },
+  },
 });

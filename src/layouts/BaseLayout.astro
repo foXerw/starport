@@ -1,25 +1,28 @@
 ---
+import '@fontsource-variable/manrope';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-interface Props { title: string; description?: string }
-const { title, description } = Astro.props;
-const fullTitle = title === '浮星坞' ? title : `${title} · 浮星坞`;
-const base = import.meta.env.BASE_URL;
+interface Props { title: string; description?: string; home?: boolean; admin?: boolean }
+const { title, description, home, admin } = Astro.props;
+const fullTitle = home ? '浮星坞 · Starport' : title + ' · 浮星坞';
 ---
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#14122b" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#090f1d" />
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
-    <link rel="icon" type="image/svg+xml" href={base + 'favicon.svg'} />
+    {admin && <meta name="robots" content="noindex,nofollow" />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title="生活随笔" href="/rss.xml" />
+    {home && <link rel="preload" href="/harbor-title.woff" as="font" type="font/woff" crossorigin="anonymous" />}
   </head>
-  <body class="min-h-screen flex flex-col">
-    <Header />
-    <main class="flex-1"><slot /></main>
-    <Footer />
+  <body class:list={[home ? 'homepage' : admin ? 'management' : 'reading']}>
+    {!admin && <Header />}
+    <main><slot /></main>
+    {!admin && <Footer />}
   </body>
 </html>

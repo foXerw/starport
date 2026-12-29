@@ -1,15 +1,18 @@
 ---
+export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/Hero.astro';
-import NavLinks from '../components/NavLinks.astro';
+import Directory from '../components/Directory';
 import RecentActivity from '../components/RecentActivity.astro';
 import { getCollection } from 'astro:content';
 import { sortByDateDesc } from '../lib/essays';
+import { publishedCatalog } from '../lib/catalog';
+import { store } from '../server/store';
 
-const essays = sortByDateDesc(await getCollection('essays', ({ data }) => !data.draft)).slice(0, 5);
+Astro.response.headers.set('Cache-Control', 'no-store');
+const catalog = publishedCatalog(store.read());
+const essays = sortByDateDesc(await getCollection('essays', ({ data }) => !data.draft)).slice(0, 3);
 ---
-<BaseLayout title="浮星坞" description="一只狐狸守着的星港，想法在此停靠。">
-  <Hero />
-  <NavLinks />
+<BaseLayout home title="浮星坞" description="狐狸的个人应用与随笔，停靠在这一片星光下。">
+  <Directory client:load catalog={catalog} />
   <RecentActivity essays={essays} />
 </BaseLayout>

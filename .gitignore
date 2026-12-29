@@ -3,3 +3,7 @@ dist/
 .astro/
 .env
 .superpowers/
+
+/data/
+.env.*
+!.env.example

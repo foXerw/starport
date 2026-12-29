@@ -1,0 +1,17 @@
+---
+export const prerender = false;
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Admin from '../components/admin/Admin';
+import Login from '../components/admin/Login';
+import { configured, signedIn } from '../server/auth';
+import { store } from '../server/store';
+import '../styles/admin.css';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+Astro.response.headers.set('X-Frame-Options', 'DENY');
+const authorized = signedIn(Astro.cookies);
+---
+<BaseLayout admin title="管理后台">
+  {authorized ? <Admin client:load initial={store.read()} /> : <Login client:load enabled={configured()} />}
+</BaseLayout>
